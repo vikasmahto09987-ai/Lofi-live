@@ -1,0 +1,29 @@
+name: Morning Lofi Live
+on:
+  schedule:
+    - cron: '30 22 1-31 1-12 0-6'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Kitne minute live'
+        default: '355'
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Gaane download karo
+        run: |
+          base="https://incompetech.com/music/royalty-free/mp3-royaltyfree"
+          curl -L -o song1 "$base/Chill.mp3"
+          curl -L -o song2 "$base/Carefree.mp3"
+          curl -L -o song3 "$base/Wholesome.mp3"
+          printf "file 'song1'\nfile 'song2'\nfile 'song3'\n" > listfile
+          ls -lh song1 song2 song3
+      - name: Live chalao
+        env:
+          KEY: ${{ secrets['YT_STREAM_KEY'] }}
+          MINUTES: ${{ inputs['minutes'] || 355 }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ffmpeg -re -stream_loop -1 -f concat -safe 0 -i listfile -f lavfi -i "gradients=s=1280x720:r=30:c0=0x2b1055:c1=0x7597de:c2=0xff9a8b:c3=0x1a1a2e:speed=0.01,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='Morning Lofi Live':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=(h-text_h)/2" -t $((MINUTES*60)) -map 1:v -map 0:a -c:v libx264 -preset veryfast -b:v 2500k -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 -f flv "rtmp://a.rtmp.youtube.com/live2/$KEY"
