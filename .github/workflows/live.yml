@@ -72,7 +72,7 @@ jobs:
       - name: Roz ki nayi AI image banao
         run: |
           SEED=$(date +%Y%m%d)
-          curl -L "https://image.pollinations.ai/prompt/indian%20boy%20headphones%20studying%20morning%20chai%20sunrise%20window%20lofi%20anime%20purple%20orange?width=1280&height=720&seed=$SEED&nologo=true" -o http://bg.jpg
+          curl -L "https://image.pollinations.ai/prompt/indian%20boy%20headphones%20studying%20morning%20chai%20sunrise%20window%20lofi%20anime%20purple%20orange?width=1280&height=720&seed=$SEED&nologo=true" -o bg.jpg
           ls -lh bg.jpg
       - name: Live chalao
         env:
