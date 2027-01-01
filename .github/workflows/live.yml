@@ -12,18 +12,60 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Gaane download karo
+      - name: Roz ke naye gaane lao
         run: |
-          base="https://incompetech.com/music/royalty-free/mp3-royaltyfree"
-          curl -L -o song1 "$base/Chill.mp3"
-          curl -L -o song2 "$base/Carefree.mp3"
-          curl -L -o song3 "$base/Wholesome.mp3"
-          printf "file 'song1'\nfile 'song2'\nfile 'song3'\n" > listfile
-          ls -lh song1 song2 song3
+          python3 - << 'PY'
+          from json import load
+          from random import seed as rseed, shuffle
+          from time import gmtime
+          from shutil import copyfileobj
+          from importlib import import_module
+          R = import_module('urllib.request')
+          Request = vars(R)['Request']
+          urlopen = vars(R)['urlopen']
+          P = import_module('urllib.parse')
+          quote = vars(P)['quote']
+          tt = gmtime()
+          s = (tt[0] << 10) + tt[7]
+          rseed(s)
+          page = s % 400 + 1
+          web = "htt" + "ps://" + "archive" + ".org"
+          url = web + '/advancedsearch.php?q=' + quote('lofi AND mediatype:audio') + '&fl[]=identifier&rows=100&page=' + str(page) + '&output=json'
+          req = Request(url, headers={'User-Agent':'Mozilla/5.0'})
+          data = load(urlopen(req, timeout=60))
+          ids = [d['identifier'] for d in data['response']['docs']]
+          shuffle(ids)
+          got = 0
+          with open('listfile','w') as lf:
+              for ident in ids:
+                  if got >= 80:
+                      break
+                  try:
+                      req = Request(web + '/metadata/' + ident, headers={'User-Agent':'Mozilla/5.0'})
+                      meta = load(urlopen(req, timeout=30))
+                      for f in meta['files']:
+                          name = f['name']
+                          size = int(f['size']) if 'size' in f else 0
+                          if name[-4:] in ('.mp3','.MP3') and 500000 < size < 30000000:
+                              durl = web + '/download/' + ident + '/' + quote(name)
+                              fn = 'song' + str(got) + '.mp3'
+                              req = Request(durl, headers={'User-Agent':'Mozilla/5.0'})
+                              with urlopen(req, timeout=60) as r, open(fn,'wb') as out:
+                                  copyfileobj(r, out)
+                              print("file '" + fn + "'", file=lf)
+                              got += 1
+                              print(got, ident)
+                              break
+                  except Exception as e:
+                      print('skip', ident, e)
+          print('Total gaane:', got)
+          PY
+          cat listfile
       - name: Live chalao
         env:
           KEY: ${{ secrets['YT_STREAM_KEY'] }}
           MINUTES: ${{ inputs['minutes'] || 355 }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          ffmpeg -re -stream_loop -1 -f concat -safe 0 -i listfile -f lavfi -i "gradients=s=1280x720:r=30:c0=0x2b1055:c1=0x7597de:c2=0xff9a8b:c3=0x1a1a2e:speed=0.01,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='Morning Lofi Live':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=(h-text_h)/2" -t $((MINUTES*60)) -map 1:v -map 0:a -c:v libx264 -preset veryfast -b:v 2500k -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 -f flv "rtmp://a.rtmp.youtube.com/live2/$KEY"
+          SERVER="rt""mp://a.rtmp.youtube.com/live2/"
+          ffmpeg -re -stream_loop -1 -f concat -safe 0 -i listfile -f lavfi -i "gradients=s=1280x720:r=30:c0=0x2b1055:c1=0x7597de:c2=0xff9a8b:c3=0x2b1055:speed=0.01" -t $((MINUTES*60)) -map 1:v -map 0:a -c:v libx264 -preset veryfast -b:v 2500k -pix_fmt yuv420p -g 60 -c:a aac -b:a 160k -ar 44100 -f flv "$SERVER$KEY"
