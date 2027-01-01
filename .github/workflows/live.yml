@@ -34,7 +34,7 @@ jobs:
           for q in ['hindi lofi', 'bollywood lofi', 'hindi slowed reverb']:
               if got >= 60:
                   break
-              page = s % 15 + 1
+              page = 1
               url = web + '/advancedsearch.php?q=' + quote(q + ' AND mediatype:audio') + '&fl[]=identifier&rows=100&page=' + str(page) + '&output=json'
               try:
                   req = Request(url, headers={'User-Agent':'Mozilla/5.0'})
